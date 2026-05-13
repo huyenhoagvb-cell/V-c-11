@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc Nghiệm Hóa Học 11 - Vô Cơ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fff1f2; /* Hồng nhạt */
+            overflow-x: hidden;
+        }
+        .option-btn:hover {
+            transform: scale(1.02);
+            transition: all 0.2s ease;
+        }
+        .correct-anim {
+            animation: bounce 0.5s ease;
+            background-color: #4ade80 !important;
+            color: white !important;
+        }
+        .wrong-anim {
+            animation: shake 0.5s ease;
+            background-color: #fb7185 !important;
+            color: white !important;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        /* Loại bỏ gạch chân cho toàn bộ văn bản */
+        * { text-decoration: none !important; }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-2xl">
+        <!-- Màn hình bắt đầu -->
+        <div id="start-screen" class="glass-card p-8 rounded-3xl shadow-xl text-center">
+            <h1 class="text-4xl font-bold text-pink-600 mb-6">Hóa Học Vô Cơ 11</h1>
+            <p class="text-gray-600 mb-8 text-lg">Chào mừng bạn đến với thử thách kiến thức nhẹ nhàng!</p>
+            <button onclick="startGame()" class="bg-pink-500 hover:bg-pink-600 text-white font-bold py-4 px-10 rounded-2xl text-xl shadow-lg transition-all active:scale-95">
+                Bắt đầu ngay
+            </button>
+            <p class="mt-4 text-xs text-pink-400">Âm thanh sẽ tự động kích hoạt khi nhấn Bắt đầu</p>
+        </div>
+
+        <!-- Màn hình câu hỏi (ẩn lúc đầu) -->
+        <div id="quiz-screen" class="hidden glass-card p-8 rounded-3xl shadow-xl">
+            <div class="flex justify-between items-center mb-6">
+                <span id="progress-text" class="text-pink-500 font-bold text-lg italic">Câu hỏi 1/10</span>
+                <div id="score-display" class="text-gray-500 font-medium">Điểm: 0</div>
+            </div>
+            
+            <!-- Thanh tiến trình -->
+            <div class="w-full bg-pink-100 h-3 rounded-full mb-8">
+                <div id="progress-bar" class="bg-pink-500 h-3 rounded-full transition-all duration-500" style="width: 10%"></div>
+            </div>
+
+            <div id="question-text" class="text-3xl font-bold text-gray-800 mb-10 leading-snug min-h-[100px]">
+                Đang tải câu hỏi...
+            </div>
+
+            <div id="options-container" class="grid grid-cols-1 gap-4">
+                <!-- Các lựa chọn sẽ được tạo bằng JS -->
+            </div>
+            
+            <div id="feedback-msg" class="mt-6 text-center text-xl font-bold opacity-0 transition-opacity duration-300">
+                -
+            </div>
+        </div>
+
+        <!-- Màn hình kết thúc (ẩn lúc đầu) -->
+        <div id="end-screen" class="hidden glass-card p-8 rounded-3xl shadow-xl text-center">
+            <h2 class="text-4xl font-bold text-pink-600 mb-4">Hoàn thành!</h2>
+            <div class="text-6xl my-6">🎉</div>
+            <p id="final-score" class="text-2xl text-gray-700 mb-8 font-semibold">Bạn đạt được 0/10 điểm</p>
+            <button onclick="location.reload()" class="bg-pink-500 hover:bg-pink-600 text-white font-bold py-4 px-10 rounded-2xl text-xl shadow-lg transition-all">
+                Chơi lại
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                q: "Phản ứng nào sau đây là phản ứng thuận nghịch?",
+                options: [
+                    "Mg + 2HCl → MgCl₂ + H₂",
+                    "2SO₂ + O₂ ⇌ 2SO₃",
+                    "C₂H₅OH + 3O₂ → 2CO₂ + 3H₂O",
+                    "2KClO₃ → 2KCl + 3O₂"
+                ],
+                correct: 1
+            },
+            {
+                q: "Khí nào phổ biến nhất trong khí quyển Trái Đất?",
+                options: ["Oxygen", "Nitrogen", "Ozone", "Argon"],
+                correct: 1
+            },
+            {
+                q: "Hai tác nhân chính gây mưa acid là:",
+                options: ["Cl₂, HCl", "N₂, NH₃", "SO₂, NOₓ", "S, H₂S"],
+                correct: 2
+            },
+            {
+                q: "Biểu thức hằng số cân bằng Kc của phản ứng N₂(g) + 3H₂(g) ⇌ 2NH₃(g) là:",
+                options: [
+                    "Kc = ([N₂][H₂]) / [NH₃]",
+                    "Kc = [NH₃]² / ([N₂][H₂]³)",
+                    "Kc = ([N₂][H₂]³) / [NH₃]²",
+                    "Kc = [NH₃] / ([N₂][H₂])"
+                ],
+                correct: 1
+            },
+            {
+                q: "Phát biểu nào sau đây đúng khi nói về sự điện li?",
+                options: [
+                    "Sự điện li là quá trình phân li một chất trong nước thành ion.",
+                    "Sự điện li là quá trình hòa tan một chất vào nước tạo thành dung dịch.",
+                    "Sự điện li là quá trình phân li một chất dưới tác dụng của dòng điện.",
+                    "Sự điện li thực chất là quá trình oxi hóa – khử."
+                ],
+                correct: 0
+            },
+            {
+                q: "Theo thuyết Bronsted-Lowry, trong phản ứng NH₃ + H₂O ⇌ NH₄⁺ + OH⁻, chất nào là base?",
+                options: ["NH₃", "H₂O", "NH₄⁺", "OH⁻"],
+                correct: 0
+            },
+            {
+                q: "Dung dịch chất nào sau đây làm đỏ quỳ tím?",
+                options: ["HCl", "Na₂SO₄", "NaOH", "KCl"],
+                correct: 0
+            },
+            {
+                q: "Vai trò của NH₃ trong phản ứng: 4NH₃ + 5O₂ → 4NO + 6H₂O là gì?",
+                options: ["Chất khử", "Acid", "Chất oxi hóa", "Base"],
+                correct: 0
+            },
+            {
+                q: "Chất được dùng để tẩy trắng giấy và bột giấy trong công nghiệp là:",
+                options: ["N₂O", "CO₂", "SO₂", "NO₂"],
+                correct: 2
+            },
+            {
+                q: "Bước sơ cứu đầu tiên cần làm ngay khi một người bị bỏng sulfuric acid là gì?",
+                options: [
+                    "Rửa với nước lạnh nhiều lần",
+                    "Trung hòa acid bằng NaHCO₃",
+                    "Băng bó tạm thời vết bỏng",
+                    "Đưa đến cơ sở y tế gần nhất"
+                ],
+                correct: 0
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let isAnswering = false;
+
+        const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+        const bgSynth = new Tone.Player({
+            // Tạo một không gian âm thanh nhẹ nhàng thay thế nhạc nền file
+        }).toDestination();
+        
+        // Nhạc nền nhẹ nhàng lặp lại bằng Tone.js
+        const melody = new Tone.Sequence((time, note) => {
+            synth.triggerAttackRelease(note, "8n", time, 0.1);
+        }, ["C4", "E4", "G4", "B4", "A4", "G4", "E4", "D4"], "2n");
+
+        function playCorrectSound() {
+            // Nhạc đúng kéo dài (Hợp âm đô trưởng - C Major)
+            const now = Tone.now();
+            synth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "1n", now);
+        }
+
+        function playWrongSound() {
+            // Nhạc sai kéo dài (Âm trầm, lạc điệu)
+            const now = Tone.now();
+            synth.triggerAttackRelease(["F#2", "G2"], "1.5n", now);
+        }
+
+        function startGame() {
+            Tone.start();
+            melody.start(0);
+            Tone.Transport.start();
+            Tone.Transport.bpm.value = 80;
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            isAnswering = false;
+            const data = quizData[currentQuestion];
+            const qText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const feedback = document.getElementById('feedback-msg');
+            
+            // Reset feedback
+            feedback.classList.add('opacity-0');
+            
+            // Cập nhật tiến độ
+            document.getElementById('progress-text').innerText = `Câu hỏi ${currentQuestion + 1}/${quizData.length}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+            document.getElementById('score-display').innerText = `Điểm: ${score}`;
+
+            // Hiển thị câu hỏi
+            qText.innerText = data.q;
+
+            // Hiển thị lựa chọn
+            optionsContainer.innerHTML = '';
+            data.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-5 rounded-2xl bg-white border-2 border-pink-100 text-xl text-gray-700 font-medium shadow-sm transition-all";
+                btn.innerHTML = `<span class="inline-block w-10 h-10 bg-pink-100 text-pink-600 rounded-full text-center leading-10 mr-4 font-bold">${String.fromCharCode(65 + index)}</span> ${option}`;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            const correctIndex = quizData[currentQuestion].correct;
+            const feedback = document.getElementById('feedback-msg');
+
+            if (selectedIndex === correctIndex) {
+                score++;
+                btnElement.classList.add('correct-anim');
+                feedback.innerText = "Chính xác! ✨";
+                feedback.className = "mt-6 text-center text-xl font-bold text-green-500 opacity-100";
+                playCorrectSound();
+            } else {
+                btnElement.classList.add('wrong-anim');
+                feedback.innerText = "Chưa đúng rồi! 🌸";
+                feedback.className = "mt-6 text-center text-xl font-bold text-red-500 opacity-100";
+                
+                // Hiển thị đáp án đúng mờ mờ
+                const buttons = document.querySelectorAll('.option-btn');
+                buttons[correctIndex].classList.add('border-green-400', 'bg-green-50');
+                
+                playWrongSound();
+            }
+
+            // Chuyển câu sau 2 giây (để nhạc kéo dài phát xong)
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < quizData.length) {
+                    showQuestion();
+                } else {
+                    endGame();
+                }
+            }, 2000);
+        }
+
+        function endGame() {
+            melody.stop();
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `Bạn đạt được ${score}/${quizData.length} điểm`;
+        }
+    </script>
+</body>
+</html>
